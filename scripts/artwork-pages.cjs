@@ -30,6 +30,7 @@ const details = work => [
 
 function render(work, index, works, shell) {
   const title = escape(work.title), description = escape(work.description);
+  const searchDescription = escape(`${work.title} by Uriel Alexander (${work.year}). ${work.medium}; ${work.dimensions}.`);
   const url = origin + '/artwork/' + slug(work);
   const image = origin + '/' + work.image;
   const [width, height] = sizes[work.image] || [];
@@ -40,14 +41,18 @@ function render(work, index, works, shell) {
     '@context':'https://schema.org', '@type':'VisualArtwork', '@id':url + '#artwork',
     name:work.title, url, image, description:work.description, artform:'Painting',
     artMedium:work.materials || work.medium, artworkSurface:work.support,
-    creator:{'@type':'Person',name:'Uriel Alexander',url:origin + '/about'},
-    copyrightHolder:{'@type':'Person',name:'Uriel Alexander'},
+    dateCreated:String(work.year),
+    width:{'@type':'QuantitativeValue',value:Number(work.dimensions.split(' × ')[0]),unitText:'in'},
+    height:{'@type':'QuantitativeValue',value:Number(work.dimensions.split(' × ')[1].split(' ')[0]),unitText:'in'},
+    mainEntityOfPage:{'@id':url + '#webpage'},
+    creator:{'@type':'Person','@id':origin + '/#artist',name:'Uriel Alexander',url:origin + '/about'},
+    copyrightHolder:{'@id':origin + '/#artist'},
     copyrightNotice:'Artwork © Uriel Alexander'
   };
   const head = `<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | Uriel Alexander Art Studio</title>
-<meta name="description" content="${description}">
+<meta name="description" content="${searchDescription}">
 <link rel="canonical" href="${url}">
 <link rel="icon" type="image/svg+xml" href="../assets/studio-mark.svg">
 <link rel="stylesheet" href="../style.css">
@@ -56,8 +61,9 @@ function render(work, index, works, shell) {
 <script src="../pinterest.js" defer></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Uriel Alexander Art Studio">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="${title} | Uriel Alexander Art Studio">
-<meta property="og:description" content="${description}">
+<meta property="og:description" content="${searchDescription}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image}">
 <meta property="og:image:secure_url" content="${image}">
@@ -67,7 +73,7 @@ function render(work, index, works, shell) {
 <meta property="og:image:alt" content="${escape(work.alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title} | Uriel Alexander Art Studio">
-<meta name="twitter:description" content="${description}">
+<meta name="twitter:description" content="${searchDescription}">
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:image:alt" content="${escape(work.alt)}">
 <script type="application/ld+json">${JSON.stringify(metadata).replace(/</g,'\\u003c')}</script>`;
@@ -85,7 +91,7 @@ function render(work, index, works, shell) {
 <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
 ${assetPrefix(shell.header)}
 <main id="main" tabindex="-1">
-<div class="studio-work-breadcrumb"><a href="../gallery.html">Gallery</a><span aria-hidden="true"> / </span><span>${title}</span></div>
+<nav class="studio-work-breadcrumb" aria-label="Breadcrumb"><a href="../gallery.html">Gallery</a><span aria-hidden="true"> / </span><span aria-current="page">${title}</span></nav>
 <article class="studio-work-layout" aria-labelledby="work-title">
 <figure class="studio-work-primary"><div class="studio-artwork-surface"><img data-studio-artwork draggable="false" src="../${escape(work.image)}" width="${width}" height="${height}" alt="${escape(work.alt)}" fetchpriority="high" decoding="async"></div><figcaption>Complete painting · ${escape(work.dimensions)} · ${escape(work.framing)}</figcaption><a class="secondary-link" href="../gallery.html?work=${query}">Open enlarged viewer ↗</a></figure>
 <div class="studio-work-copy"><p class="eyebrow">URIEL ALEXANDER / ORIGINAL PAINTING</p><h1 id="work-title">${title}</h1><p class="studio-work-description">${description}</p>

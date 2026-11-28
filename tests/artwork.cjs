@@ -71,7 +71,7 @@ for(const page of ['index','gallery','shop','about','contact']) {
  const html=fs.readFileSync(path.join(root,'dist',page+'.html'),'utf8');
  const imageMetadata=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map(match=>JSON.parse(match[1])).flatMap(item=>item['@graph']||[]).filter(item=>item['@type']==='ImageObject');
- const expected=works.filter(work=>html.includes('src="'+work.image+'"'));
+ const expected=works.filter(work=>html.includes('src="/'+work.image+'"'));
  assert.equal(imageMetadata.length,expected.length,page+' metadata matches displayed artwork');
  for(const work of expected) {
   const metadata=imageMetadata.find(item=>item.name===work.title);
@@ -80,7 +80,7 @@ for(const page of ['index','gallery','shop','about','contact']) {
   assert.ok(!('license' in metadata),'no reproduction license is invented');
  }
  for(const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
-  if(expected.some(work=>tag.includes('src="'+work.image+'"'))) {
+  if(expected.some(work=>tag.includes('src="/'+work.image+'"'))) {
    assert.match(tag,/data-studio-artwork/,'print protection exists before JS');
    assert.match(tag,/draggable="false"/);
   }

@@ -11,6 +11,8 @@ window.studioData = {
   {
     "title": "He Started in Color",
     "image": "assets/he-started-in-color.webp",
+    "imageWidth": 1184,
+    "imageHeight": 1600,
     "alt": "Side-tilted painted portrait looking upward against a textured pastel blue and violet background.",
     "categories": [
       "figurative"
@@ -29,6 +31,8 @@ window.studioData = {
   {
     "title": "Guiding Hands",
     "image": "assets/guiding-hands.webp",
+    "imageWidth": 1205,
+    "imageHeight": 1600,
     "alt": "Painted face held within large expressive hands, layered with green, mauve and terracotta colors.",
     "categories": [
       "figurative"
@@ -46,6 +50,8 @@ window.studioData = {
   {
     "title": "She Lives in Color",
     "image": "assets/she-lives-in-color.webp",
+    "imageWidth": 1200,
+    "imageHeight": 1600,
     "alt": "Painted frontal portrait with two long braids, luminous green eyes, and layered pink, turquoise and green brushwork.",
     "categories": [
       "figurative"
@@ -65,6 +71,8 @@ window.studioData = {
     "title": "Skyline State of Mind",
     "priceUSD": 900,
     "image": "assets/city-figure-provisional.webp",
+    "imageWidth": 1094,
+    "imageHeight": 1600,
     "alt": "Painted figure looking upward on a street surrounded by buildings and a distant tower.",
     "categories": [
       "figurative",
@@ -85,6 +93,8 @@ window.studioData = {
     "title": "Next Door to Everything",
     "priceUSD": 900,
     "image": "assets/bronx-dispensary-provisional.webp",
+    "imageWidth": 1600,
+    "imageHeight": 1058,
     "alt": "Bronx street painting showing a cannabis dispensary beside a poultry storefront, cars and overhead wires in pink and blue.",
     "categories": [
       "urban"
@@ -102,6 +112,8 @@ window.studioData = {
   {
     "title": "Say Less in Color",
     "image": "assets/braided-figure-provisional.webp",
+    "imageWidth": 1232,
+    "imageHeight": 1600,
     "alt": "Painted portrait with braided hair and hands framing the face amid pink, yellow and black marks.",
     "categories": [
       "figurative"
@@ -119,6 +131,8 @@ window.studioData = {
   {
     "title": "He Lives in Color",
     "image": "assets/he-lives-in-color.webp",
+    "imageWidth": 1190,
+    "imageHeight": 1600,
     "alt": "Painted upward-looking face with vivid green eyebrows, blue eyes, and colorful abstract marks.",
     "categories": [
       "figurative"
@@ -136,6 +150,8 @@ window.studioData = {
   {
     "title": "Self Portrait",
     "image": "assets/self-portrait.webp",
+    "imageWidth": 1200,
+    "imageHeight": 1600,
     "alt": "Front-facing painted portrait with pale eyes and layered rust, beige and turquoise textures.",
     "categories": [
       "figurative"
@@ -154,6 +170,8 @@ window.studioData = {
   {
     "title": "Black Boy Magic",
     "image": "assets/black-boy-magic.webp",
+    "imageWidth": 1693,
+    "imageHeight": 1700,
     "alt": "Colorful painted side-profile portrait with vibrant floral details.",
     "categories": [
       "figurative"

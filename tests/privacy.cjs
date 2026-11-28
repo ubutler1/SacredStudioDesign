@@ -30,7 +30,9 @@ try {
     const html = fs.readFileSync(path.join(dist,name),'utf8');
     for (const [,url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       if (/^(?:https?:|mailto:|#)/.test(url)) continue;
-      const target=url.split(/[?#]/)[0];
+      const pathname=new URL(url.replaceAll('&amp;','&'),'https://studio.example/'+name).pathname;
+      const file=pathname==='/'?'index.html':pathname.slice(1);
+      const target=path.extname(file)?file:file+'.html';
       assert.ok(fs.existsSync(path.join(dist,target)),name+' broken published file '+target); checks++;
     }
   }
