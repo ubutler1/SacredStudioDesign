@@ -10,7 +10,7 @@ if (navigation) {
  if (typeof ResizeObserver === 'function') new ResizeObserver(measureNavigation).observe(navigation);
 }
 const works = Array.isArray(data.artworks) ? data.artworks.filter(work=>work && typeof work.title==='string' && typeof work.image==='string') : [];
-const artworkPage = work => 'artwork/' + work.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.html';
+const artworkPage = work => '/artwork/' + work.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const grid = document.querySelector('#artwork-grid');
 const originalPrice = work => work.originalAvailable === true && Number.isFinite(work.priceUSD)
  ? '$' + work.priceUSD.toLocaleString('en-US') + ' USD' : '';
@@ -87,17 +87,18 @@ if(grid){
  const label = work => [work.year,work.medium,work.dimensions].filter(Boolean).join(' · ');
  const availability = work => typeof work.originalAvailable==='boolean' ?
   (work.originalAvailable ? 'Original inquiries welcome' : 'Original unavailable') : '';
- const inquiry = work => 'contact.html?topic='+(work.originalAvailable===false?'general':'artwork')+'&work='+encodeURIComponent(work.title);
+ const inquiry = work => '/contact?topic='+(work.originalAvailable===false?'general':'artwork')+'&work='+encodeURIComponent(work.title);
  const inquiryLabel = work => work.originalAvailable===false ? 'Contact the studio ↗' : 'Inquire about this work ↗';
  function selectImage(index){
   if(!shown.length) return;
   currentIndex=(index+shown.length)%shown.length;
   const work=shown[currentIndex];
   img.src=work.image;img.alt=work.alt||work.title+' by Uriel Alexander';
+  img.width=work.imageWidth;img.height=work.imageHeight;
   protectArtwork(img);
   dialogTitle.textContent=work.title;dialogLink.href=inquiry(work);dialogLink.textContent=inquiryLabel(work);
   const pageLink = document.getElementById('dialog-artwork-page');
-  if (pageLink) pageLink.href = artworkPage(work);
+  if (pageLink) { pageLink.href = artworkPage(work); pageLink.setAttribute('aria-label','View '+work.title+': complete painting and details'); }
   dialogDetails.replaceChildren(...detailsFor(work).map(([name, detail]) => {
    const row=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');
    row.className='launch-work-detail';term.textContent=name;value.textContent=String(detail);
@@ -137,6 +138,7 @@ if(grid){
    if(work.originalAvailable===true)card.setAttribute('data-original-inquiry','');
    const open=document.createElement('button');open.type='button';open.className='launch-art-image-button';open.setAttribute('aria-label','View complete painting: '+work.title);
    const photo=document.createElement('img');photo.className='artwork-photo';photo.src=work.image;photo.alt=work.alt||work.title+' by Uriel Alexander';photo.loading=index<2?'eager':'lazy';photo.decoding='async';
+   photo.width=work.imageWidth;photo.height=work.imageHeight;
    photo.setAttribute('data-studio-artwork','');photo.draggable=false;open.classList.add('studio-artwork-surface');
    photo.addEventListener('error',()=>{const notice=document.createElement('span');notice.className='image-notice';notice.textContent='Artwork photograph temporarily unavailable.';photo.replaceWith(notice)},{once:true});
    const zoom=document.createElement('span');zoom.className='launch-art-zoom';zoom.textContent='View full artwork & details ↗';open.append(photo,zoom);
@@ -146,7 +148,7 @@ if(grid){
    title.className='art-title';title.textContent=work.title;detail.className='art-details';
    detail.textContent=label(work)||'Original artwork · Uriel Alexander';
    original.className='art-details launch-art-availability';original.textContent=availability(work);original.hidden=!original.textContent;
-   const pageLink=document.createElement('a');pageLink.href=artworkPage(work);pageLink.className='studio-artwork-page-link';pageLink.textContent='Artwork page ↗';
+   const pageLink=document.createElement('a');pageLink.href=artworkPage(work);pageLink.className='studio-artwork-page-link';pageLink.textContent='Artwork page ↗';pageLink.setAttribute('aria-label','View '+work.title+': complete painting and details');
    text.append(title,detail,original);link.href=inquiry(work);link.className='launch-art-inquire';link.textContent=inquiryLabel(work);meta.append(text,pageLink,link);card.append(open,meta);grid.append(card);
   });
  }

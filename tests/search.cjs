@@ -50,9 +50,9 @@ for (const name of pages) {
   else assert.ok(!meta('robots').some(v => /noindex|none/.test(v)), name + ' is indexable');
 }
 const homepage = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-const data = JSON.parse(homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+const data = JSON.parse(homepage.match(/<script type="application\/ld\+json" id="studio-page-schema">([\s\S]*?)<\/script>/)[1]);
 assert.equal(data['@context'], 'https://schema.org');
-assert.deepEqual(data['@graph'].map(x=>x['@type']), ['WebSite','Person']);
+assert.deepEqual(data['@graph'].map(x=>x['@type']), ['WebSite','Person','WebPage']);
 assert.equal(data['@graph'][1].name, 'Uriel Alexander');
 assert.ok(!JSON.stringify(data).includes('offers'), 'no sales listing or checkout added');
 const jpg = fs.readFileSync(path.join(dist, 'assets/studio-social-card-20261104.jpg'));

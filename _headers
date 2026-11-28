@@ -35,3 +35,10 @@ https://:worker.:account.workers.dev/*
 
 https://:version.:worker.:account.workers.dev/*
   X-Robots-Tag: noindex
+
+# The public CV is an alternate format of the professional record on About.
+/assets/uriel-alexander-artist-cv.pdf
+  Link: <https://urielalexanderstudio.com/about>; rel="canonical"
+
+/404*
+  X-Robots-Tag: noindex

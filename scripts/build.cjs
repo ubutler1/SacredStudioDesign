@@ -5,11 +5,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 const renderGallery = require('./render-gallery.cjs');
 const artworkPages = require('./artwork-pages.cjs');
+const seo = require('./seo.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
 const pages = ['index.html', 'gallery.html', 'shop.html', 'about.html',
   'commissions.html', 'contact.html', 'thank-you.html', 'privacy.html',
-  'studio-updates.html', 'updates-confirmed.html'];
+  'studio-updates.html', 'updates-confirmed.html', '404.html'];
 const context = {window: {}};
 vm.runInNewContext(fs.readFileSync(path.join(root, 'site-data.js'), 'utf8'), context);
 const files = new Set([...pages, 'style.css', 'site-data.js', 'site.js', 'shop.js', 'pinterest.js', '_headers',
@@ -78,4 +79,5 @@ for (const page of pages) {
   html = html.replace('</head>', '<script type="application/ld+json">' + json + '</script>\n</head>');
   fs.writeFileSync(target, html);
 }
+seo.finalize(output, pages, works);
 console.log('Built ' + (files.size + works.length) + ' public files in dist; repository notes, tests, dependencies and review packages are excluded.');
