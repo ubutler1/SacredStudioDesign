@@ -6,9 +6,12 @@ const works=data.window.studioData.artworks;
 const {page}=require('../scripts/artwork-pages.cjs');
 const pages=fs.readdirSync(dist).filter(n=>n.endsWith('.html')).concat(works.map(page));
 let links=0;
+const gallery=fs.readFileSync(path.join(dist,'gallery.html'),'utf8');
 for(const name of pages){
   const html=fs.readFileSync(path.join(dist,name),'utf8');
   assert.equal((html.match(/<main\b/g)||[]).length,1,name+' has one main');
+  const needsViewer=name==='gallery.html'||name.startsWith('artwork/');
+  assert.equal((html.match(/<dialog id="painting-closeup"/g)||[]).length,Number(needsViewer),name+' includes exactly the viewer it needs');
   for(const [,url] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
     if(/^(?:https?:|mailto:|#)/.test(url))continue;
     const pathname=new URL(url.replaceAll('&amp;','&'),'https://studio.example/'+name).pathname;
@@ -24,6 +27,13 @@ for(const work of works){
   assert.equal(json['@type'],'VisualArtwork');assert.equal(json.name,work.title);assert.equal(json.description,work.description);
   assert.ok(!json.offers && !html.includes('Add to cart'),'no sale is activated');
   assert.ok(html.includes('src="/'+work.image+'"'));assert.ok(html.includes(work.dimensions+' (width × height)'));
+  const figure=html.match(/<figure class="studio-work-primary">([\s\S]*?)<\/figure>/)[1];
+  const inline=figure.match(/<details class="studio-inline-view">([\s\S]*?)<\/details>/)[1];
+  const [trigger,expanded]=inline.split('</summary>');
+  assert.ok(trigger.includes('src="/'+work.image+'"') && expanded.includes('src="/'+work.image+'"'),
+    work.title+' opens the correct photograph without scripts or a trip to Gallery');
+  assert.ok(gallery.includes('href="/'+page(work).replace(/\.html$/,'')+'" aria-label="View complete painting: '+work.title+'"'),
+    work.title+' gallery thumbnail remains a usable link before enhancement');
   assert.ok(html.includes('content="https://urielalexanderstudio.com/'+work.image+'"'),'own genuine share image');
   assert.match(html,/data-studio-artwork draggable="false"/);
   assert.equal(html.includes('<p class="studio-price-request">$900 USD</p>'),work.originalAvailable,'only the two approved originals have public prices');

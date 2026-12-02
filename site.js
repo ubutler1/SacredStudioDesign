@@ -27,6 +27,7 @@ const detailsFor = work => [
  ['Price', originalPrice(work) ? originalPrice(work) + ' · unframed; delivery and applicable tax additional' : '']
 ].filter(([, value]) => value !== undefined && value !== null && value !== '');
 const dialog = document.getElementById('artwork-dialog');
+const closeup = document.getElementById('painting-closeup');
 // These are copying deterrents, not access control. A public image and screenshots
 // remain retrievable. Do not disable navigation, text copying or browser shortcuts.
 const artSelector = '[data-studio-artwork]';
@@ -49,7 +50,7 @@ function explainImageRights() {
   artworkNotice.className = 'studio-artwork-notice';
   artworkNotice.setAttribute('role', 'status');
  }
- const container = dialog?.open ? dialog : document.body;
+ const container = closeup?.open ? closeup : dialog?.open ? dialog : document.body;
  if (artworkNotice.parentElement !== container) container.append(artworkNotice);
  artworkNotice.textContent = 'Artwork © Uriel Alexander. Please contact the studio for image permission.';
 }
@@ -73,13 +74,127 @@ document.addEventListener('copy', event => {
 document.addEventListener('pointerdown', event => {
  if (artworkNotice && !isArtworkTarget(event.target)) artworkNotice.textContent = '';
 });
-if(grid){
+// Paintings open in place. Fit shows all four edges; actual size uses the
+// existing public photograph and native scrolling, including on touchscreens.
+function setupCloseup() {
+ if (!closeup || typeof closeup.showModal !== 'function') return null;
+ const image = closeup.querySelector('#closeup-image');
+ const stage = closeup.querySelector('#closeup-stage');
+ const heading = closeup.querySelector('#closeup-title');
+ const zoom = closeup.querySelector('#closeup-zoom');
+ const close = closeup.querySelector('#closeup-close');
+ const status = closeup.querySelector('#closeup-status');
+ const hint = closeup.querySelector('#closeup-hint');
+ const retry = closeup.querySelector('#closeup-retry');
+ let opener, source, originalPicture;
+ function fit() {
+  stage.classList.remove('is-zoomed');
+  stage.tabIndex = -1;
+  hint.hidden = true;
+  stage.scrollTop = stage.scrollLeft = 0;
+  zoom.textContent = 'Zoom in';
+ }
+ function canZoom() {
+  return image.complete && image.naturalWidth > 0 &&
+   (image.naturalWidth > stage.clientWidth || image.naturalHeight > stage.clientHeight);
+ }
+ function measure() {
+  if (!closeup.open) return;
+  zoom.disabled = !canZoom();
+  if (zoom.disabled) fit();
+ }
+ function syncImage() {
+  if (!closeup.open) return;
+  const failed = image.complete && !image.naturalWidth;
+  image.hidden = !image.complete || failed;
+  status.textContent = failed ? 'The painting could not be loaded.' : image.complete ? '' : 'Loading painting…';
+  retry.hidden = !failed;
+  if (image.complete && image.naturalWidth && originalPicture?.src === source &&
+      originalPicture.complete && !originalPicture.naturalWidth) originalPicture.src = source;
+  measure();
+ }
+ function toggleZoom() {
+  if (!canZoom()) return;
+  if (stage.classList.contains('is-zoomed')) { fit(); zoom.focus({preventScroll:true}); return; }
+  stage.classList.add('is-zoomed');
+  stage.tabIndex = 0;
+  hint.hidden = false;
+  zoom.textContent = 'Fit painting';
+  stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+  stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+  stage.focus({preventScroll:true});
+ }
+ image.addEventListener('load', syncImage);
+ image.addEventListener('error', syncImage);
+ zoom.addEventListener('click', toggleZoom);
+ image.addEventListener('click', () => { if (!stage.classList.contains('is-zoomed')) toggleZoom(); });
+ close.addEventListener('click', () => closeup.close());
+ retry.addEventListener('click', () => {
+  close.focus({preventScroll:true}); image.src = source; syncImage();
+ });
+ closeup.addEventListener('close', () => {
+  if (closeup.open) return;
+  fit(); image.removeAttribute('src');
+  if (artworkNotice) artworkNotice.textContent = '';
+  if (opener?.isConnected) opener.focus({preventScroll:true});
+  opener = originalPicture = null;
+ });
+ closeup.addEventListener('keydown', event => {
+  if (event.key !== 'Tab') return;
+  const stops = [zoom, close, stage, retry].filter(el => !el.disabled && !el.hidden && el.tabIndex >= 0);
+  const first = stops[0], last = stops[stops.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+ });
+ if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(stage);
+ else window.addEventListener('resize', measure);
+ return (trigger, picture, title) => {
+  if (closeup.open || !picture) return;
+  opener = trigger; originalPicture = picture; source = picture.src;
+  heading.textContent = title;
+  image.alt = picture.alt;
+  fit(); image.hidden = true; zoom.disabled = true; retry.hidden = true;
+  status.textContent = 'Loading painting…';
+  closeup.showModal(); close.focus({preventScroll:true});
+  image.src = source; syncImage();
+ };
+}
+const openCloseup = setupCloseup();
+const inlineView = document.querySelector('.studio-inline-view');
+if (openCloseup && inlineView) {
+ const summary = inlineView.querySelector('summary');
+ const trigger = document.createElement('button');
+ const title = document.getElementById('work-title').textContent;
+ trigger.type = 'button'; trigger.className = summary.className;
+ trigger.setAttribute('aria-label', 'Enlarge painting: ' + title);
+ trigger.setAttribute('aria-haspopup', 'dialog');
+ trigger.append(...Array.from(summary.childNodes));
+ inlineView.replaceWith(trigger);
+ trigger.addEventListener('click', () => openCloseup(trigger, trigger.querySelector('img'), title));
+}
+// Keep the built, linked gallery if data or native dialogs are unavailable.
+if(grid && works.length && dialog && typeof dialog.showModal === 'function'){
  const galleryWorks = [...works].sort((a,b)=>Number(b.originalAvailable===true)-Number(a.originalAvailable===true));
  const filters = document.querySelector('.filter-row');
  const status = document.querySelector('#gallery-status');
  let shown = [...galleryWorks],currentIndex = 0,lastFocus=null;
  filters.hidden=works.length===0;
  const img = document.getElementById('dialog-image');
+ const enlarge = document.getElementById('dialog-enlarge');
+ const imageStatus = document.getElementById('dialog-image-status');
+ let displayedWork;
+ function updateOverviewImage() {
+  if (!displayedWork) return;
+  const ready = img.complete && img.naturalWidth > 0;
+  const failed = img.complete && !ready;
+  img.hidden = !ready;
+  imageStatus.hidden = ready;
+  imageStatus.textContent = ready ? '' : failed ? 'The painting could not be loaded.' : 'Loading painting…';
+  enlarge.querySelector('.studio-enlarge-label').textContent = failed ? 'Retry in enlarged viewer' : 'Enlarge painting';
+  enlarge.setAttribute('aria-label',(failed ? 'Retry painting: ' : 'Enlarge painting: ')+displayedWork.title);
+ }
+ img.addEventListener('load',updateOverviewImage);
+ img.addEventListener('error',updateOverviewImage);
  const dialogTitle=document.getElementById('dialog-title');
  const dialogLink=document.getElementById('dialog-inquire');
  const dialogDetails=document.getElementById('dialog-details');
@@ -93,7 +208,9 @@ if(grid){
   if(!shown.length) return;
   currentIndex=(index+shown.length)%shown.length;
   const work=shown[currentIndex];
-  img.src=work.image;img.alt=work.alt||work.title+' by Uriel Alexander';
+  displayedWork=work;
+  img.src='/'+work.image;img.alt=work.alt||work.title+' by Uriel Alexander';
+  updateOverviewImage();
   img.width=work.imageWidth;img.height=work.imageHeight;
   protectArtwork(img);
   dialogTitle.textContent=work.title;dialogLink.href=inquiry(work);dialogLink.textContent=inquiryLabel(work);
@@ -115,6 +232,7 @@ if(grid){
   lastFocus=trigger;selectImage(index);dialog.showModal();document.getElementById('dialog-close').focus();
  }
  document.getElementById('dialog-close')?.addEventListener('click',()=>dialog.close());
+ enlarge.addEventListener('click',()=>{const work=shown[currentIndex];if(openCloseup)openCloseup(enlarge,img,work.title);else location.assign(artworkPage(work));});
  document.getElementById('dialog-next')?.addEventListener('click',()=>selectImage(currentIndex+1));
  document.getElementById('dialog-prev')?.addEventListener('click',()=>selectImage(currentIndex-1));
  dialog?.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null});
@@ -137,7 +255,7 @@ if(grid){
    const card=document.createElement('article');card.className='art-card launch-art-card';
    if(work.originalAvailable===true)card.setAttribute('data-original-inquiry','');
    const open=document.createElement('button');open.type='button';open.className='launch-art-image-button';open.setAttribute('aria-label','View complete painting: '+work.title);
-   const photo=document.createElement('img');photo.className='artwork-photo';photo.src=work.image;photo.alt=work.alt||work.title+' by Uriel Alexander';photo.loading=index<2?'eager':'lazy';photo.decoding='async';
+   const photo=document.createElement('img');photo.className='artwork-photo';photo.src='/'+work.image;photo.alt=work.alt||work.title+' by Uriel Alexander';photo.loading=index<2?'eager':'lazy';photo.decoding='async';
    photo.width=work.imageWidth;photo.height=work.imageHeight;
    photo.setAttribute('data-studio-artwork','');photo.draggable=false;open.classList.add('studio-artwork-surface');
    photo.addEventListener('error',()=>{const notice=document.createElement('span');notice.className='image-notice';notice.textContent='Artwork photograph temporarily unavailable.';photo.replaceWith(notice)},{once:true});

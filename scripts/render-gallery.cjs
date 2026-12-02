@@ -17,7 +17,7 @@ module.exports = function renderGallery(works) {
     const inquiry = 'contact.html?topic=' + (work.originalAvailable === false ? 'general' : 'artwork') +
       '&amp;work=' + escape(encodeURIComponent(work.title));
     return `<article class="art-card launch-art-card"${work.originalAvailable === true ? ' data-original-inquiry' : ''}>
-<div class="launch-art-image-button studio-artwork-surface"><img class="artwork-photo" data-studio-artwork draggable="false" src="${image}"${dimensions} alt="${alt}" loading="${index < 2 ? 'eager' : 'lazy'}" decoding="async"></div>
+<a class="launch-art-image-button studio-artwork-surface" href="${page(work)}" aria-label="View complete painting: ${title}"><img class="artwork-photo" data-studio-artwork draggable="false" src="${image}"${dimensions} alt="${alt}" loading="${index < 2 ? 'eager' : 'lazy'}" decoding="async"></a>
 <div class="art-meta"><div><h2 class="art-title">${title}</h2><p class="art-details">${detail}</p>${availability ? '<p class="art-details launch-art-availability">' + availability + '</p>' : ''}</div>
 <a class="studio-artwork-page-link" href="${page(work)}" aria-label="View ${title}: complete painting and details">Artwork page ↗</a>
 <a class="launch-art-inquire" href="${inquiry}">${work.originalAvailable === false ? 'Contact the studio ↗' : 'Inquire about this work ↗'}</a>

@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const renderGallery = require('./render-gallery.cjs');
 const artworkPages = require('./artwork-pages.cjs');
+const paintingViewer = require('./painting-viewer.cjs');
 const seo = require('./seo.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
@@ -44,7 +45,8 @@ if (!gallery.includes(gallerySlot)) throw new Error('Gallery catalog slot is mis
 fs.writeFileSync(galleryPath, gallery.replace(gallerySlot,
   '<div class="gallery-grid launch-gallery-grid" id="artwork-grid">' + renderGallery(context.window.studioData.artworks) + '</div>')
   .replace('Loading the artwork…', context.window.studioData.artworks.length + ' paintings')
-  .replace('Enable JavaScript to browse the full collection.', 'Open “View complete painting &amp; details” below each work. Enable JavaScript for gallery filters and the enlarged viewer.'));
+  .replace('Enable JavaScript to browse the full collection.', 'Select a painting or open “View complete painting &amp; details” below each work.')
+  .replace('</main>', paintingViewer + '</main>'));
 
 // Rights information describes the artwork, without inventing photography credits
 // or granting a reproduction license. Never rewrite the approved image files.
@@ -52,7 +54,7 @@ const works = context.window.studioData.artworks;
 const shell = fs.readFileSync(path.join(root, 'about.html'), 'utf8');
 artworkPages.build(output, works, {
   header: shell.match(/<header\b[\s\S]*?<\/header>/)[0],
-  footer: shell.match(/<footer\b[\s\S]*?<\/footer>/)[0]
+  footer: shell.match(/<footer\b[\s\S]*?<\/footer>/)[0], paintingViewer
 });
 pages.push(...works.map(artworkPages.page));
 for (const page of pages) {
