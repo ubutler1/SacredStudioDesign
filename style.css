@@ -2118,3 +2118,86 @@ html {
   align-items: center;
   min-height: 44px;
 }
+
+/* Full paintings open in place. Controls sit outside the painted surface. */
+.studio-enlarge-trigger {
+  appearance: none; display: block; width: 100%; min-width: 0; margin: 0;
+  padding: 0; border: 0; color: #392c29; background: transparent;
+  font: inherit; text-align: left; cursor: zoom-in;
+}
+.studio-enlarge-trigger::-webkit-details-marker { display: none; }
+.studio-enlarge-trigger > .studio-artwork-surface { display: block; background: #eee8df; }
+.studio-enlarge-label {
+  display: flex; min-height: 44px; align-items: center; padding-inline: 14px;
+  font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em;
+}
+.studio-enlarge-label > :last-child:not(:only-child),
+.studio-inline-view[open] .studio-enlarge-label > :first-child,
+.studio-inline-view[open] summary > .studio-artwork-surface { display: none; }
+.studio-inline-view[open] .studio-enlarge-label > :last-child { display: inline; }
+.studio-inline-view[open] summary { cursor: zoom-out; }
+.studio-inline-stage {
+  width: 100%; max-height: 75vh; max-height: 75dvh; overflow: auto; background: #eee8df;
+}
+.studio-work-primary .studio-inline-stage img,
+.studio-closeup-stage.is-zoomed img {
+  display: block; width: auto; height: auto; max-width: none; max-height: none; margin-inline: auto;
+}
+.launch-collector-layout .studio-enlarge-trigger {
+  display: grid; grid-template-rows: minmax(0,1fr) auto; width: auto; background: #e9e2da;
+}
+.studio-enlarge-trigger img[hidden], .studio-enlarge-trigger [role="status"][hidden] { display: none; }
+.studio-enlarge-trigger [role="status"]:not([hidden]) { min-height: 11rem; display: grid; place-content: center; padding: 12px; }
+.launch-collector-layout .studio-enlarge-label { width: 100%; justify-content: center; background: #f2ede6; }
+@media (max-width: 900px) {
+  .launch-collector-layout .studio-enlarge-trigger { grid-template-rows: auto auto; height: auto; min-height: 0; }
+  .launch-collector-layout .studio-enlarge-trigger img { height: auto; max-height: 68vh; max-height: 68dvh; }
+}
+@media screen {
+  html:has(.studio-closeup[open]) { overflow: hidden; scrollbar-gutter: auto; }
+  .studio-closeup {
+    position: fixed; inset: 0; width: 100%; max-width: none; height: 100%;
+    height: 100dvh; max-height: 100%; margin: 0; padding: 0; overflow: hidden;
+    color: #302622; background: #eee8df; border: 0;
+  }
+  .studio-closeup[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+}
+.studio-closeup::backdrop { background: #201a18; }
+.studio-closeup-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+  padding: max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  background: #faf7f1; border-bottom: 1px solid #d7c9ba;
+}
+.studio-closeup-heading { flex: 1 1 12rem; min-width: 0; }
+.studio-closeup-heading p { margin: 3px 0 0; font-size: .85rem; }
+.studio-closeup-bar h2 { margin: 0; font: 500 clamp(1.1rem,2.5vw,1.65rem)/1.2 Georgia,serif; }
+.studio-closeup-controls { display: flex; gap: 8px; }
+.studio-closeup button {
+  min-height: 44px; padding: 6px 14px; color: #392c29; background: #faf7f1;
+  border: 1px solid #9b8272; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.studio-closeup button:disabled { color: #75695f; cursor: default; }
+.studio-closeup-body { position: relative; min-height: 0; min-width: 0; }
+.studio-closeup-stage {
+  display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center;
+  width: 100%; height: 100%; overflow: auto; overscroll-behavior: contain;
+}
+.studio-closeup-stage img {
+  width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in;
+}
+.studio-closeup-stage img[hidden] { display: none; }
+.studio-closeup-stage.is-zoomed { display: block; }
+.studio-closeup-stage.is-zoomed img { cursor: auto; }
+.studio-closeup-stage:focus-visible { outline-offset: -4px; }
+.studio-closeup-feedback {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  text-align: center; pointer-events: none;
+}
+.studio-closeup-feedback p:empty { display: none; }
+.studio-closeup-feedback button { pointer-events: auto; }
+@media print {
+  main:has(> .studio-closeup[open]) > :not(.studio-closeup) { display: none !important; }
+  .studio-closeup[open] { position: static; display: block; width: 100%; margin: 0; border: 0; }
+  .studio-closeup-stage { height: 12rem; overflow: hidden; }
+  .studio-closeup-controls, .studio-closeup-feedback, .studio-enlarge-label { display: none; }
+}

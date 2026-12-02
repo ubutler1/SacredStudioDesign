@@ -93,7 +93,11 @@ ${assetPrefix(shell.header)}
 <main id="main" tabindex="-1">
 <nav class="studio-work-breadcrumb" aria-label="Breadcrumb"><a href="../gallery.html">Gallery</a><span aria-hidden="true"> / </span><span aria-current="page">${title}</span></nav>
 <article class="studio-work-layout" aria-labelledby="work-title">
-<figure class="studio-work-primary"><div class="studio-artwork-surface"><img data-studio-artwork draggable="false" src="../${escape(work.image)}" width="${width}" height="${height}" alt="${escape(work.alt)}" fetchpriority="high" decoding="async"></div><figcaption>Complete painting · ${escape(work.dimensions)} · ${escape(work.framing)}</figcaption><a class="secondary-link" href="../gallery.html?work=${query}">Open enlarged viewer ↗</a></figure>
+<figure class="studio-work-primary">
+<details class="studio-inline-view">
+<summary class="studio-enlarge-trigger" aria-labelledby="work-enlarge-label work-title"><span class="studio-artwork-surface"><img data-studio-artwork draggable="false" src="../${escape(work.image)}" width="${width}" height="${height}" alt="${escape(work.alt)}" fetchpriority="high" decoding="async"></span><span id="work-enlarge-label" class="studio-enlarge-label"><span>Enlarge painting</span><span>Return to whole painting</span></span></summary>
+<div class="studio-inline-stage studio-artwork-surface" role="region" aria-label="Enlarged painting: ${title}" tabindex="0"><img data-studio-artwork draggable="false" src="../${escape(work.image)}" width="${width}" height="${height}" alt="${escape(work.alt)}" loading="lazy" decoding="async"></div>
+</details><figcaption>Complete painting · ${escape(work.dimensions)} · ${escape(work.framing)}</figcaption></figure>
 <div class="studio-work-copy"><p class="eyebrow">URIEL ALEXANDER / ORIGINAL PAINTING</p><h1 id="work-title">${title}</h1><p class="studio-work-description">${description}</p>
 <dl class="studio-work-facts">${details(work).map(([key,value])=>`<div><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
 ${work.originalAvailable ? `<p class="studio-price-request">${escape(originalPrice(work))}</p><p class="studio-work-note">Unframed. Basic protective packing included; delivery and applicable tax additional. <a href="../shop.html#buying-original">Buying an original: packing, delivery &amp; returns.</a></p><p class="studio-work-note">Inquiries welcome. Availability and condition are confirmed individually. Payments and deposits are not open.</p>` : '<p class="studio-work-note">This original is not currently offered. Contact the studio to discuss the work or a related commission inquiry.</p>'}
@@ -103,7 +107,7 @@ ${work.originalAvailable ? `<p class="studio-price-request">${escape(originalPri
 </article>
 ${extra ? '<section class="studio-work-photographs" aria-label="Additional artwork photographs">' + extra + '</section>' : ''}
 <nav class="studio-work-navigation" aria-label="Artwork navigation"><a href="${slug(previous)}.html">← ${escape(previous.title)}</a><a href="../gallery.html">All paintings</a><a href="${slug(next)}.html">${escape(next.title)} →</a></nav>
-</main>${assetPrefix(shell.footer)}</body></html>`;
+${shell.paintingViewer}</main>${assetPrefix(shell.footer)}</body></html>`;
 }
 
 function build(output, works, shell) {
