@@ -31,7 +31,7 @@ def command(method, path, payload=None):
     data = json.dumps(payload).encode() if payload is not None else None
     request = Request(DRIVER + path, method=method, data=data, headers={'Content-Type':'application/json'})
     try:
-        with urlopen(request, timeout=100) as response:
+        with urlopen(request, timeout=240 if path=='/session' else 100) as response:
             return json.load(response)['value']
     except HTTPError as error:
         detail = error.read().decode()[:2000]
@@ -90,6 +90,7 @@ class PhoneTest:
             offset:[s.scrollLeft,s.scrollTop],reachable:c.left>=-1&&c.right<=innerWidth+1&&c.top>=-1&&c.bottom<=innerHeight+1,
             whole:r.left>=a.left-1&&r.top>=a.top-1&&r.right<=a.right+1&&r.bottom<=a.bottom+1};""")
     def exercise(self, work, entry):
+        print('OPEN',entry,work['title'],flush=True)
         selector = '#dialog-enlarge' if entry=='gallery' else '.studio-work-primary button'
         self.tap(selector)
         def ready():
@@ -151,11 +152,7 @@ class PhoneTest:
             self.exercise(work,'landscape artwork page')
 
 
-def main(platform):
-    setup = apple_phone if platform=='ios' else android_phone
-    driver_args, capabilities = setup()
-    site = ThreadingHTTPServer(('127.0.0.1',8787),partial(ReviewAssets,directory=str(ROOT/'cloudflare-dist')))
-    thread=Thread(target=site.serve_forever,daemon=True);thread.start()
+def run_test(platform, driver_args, capabilities):
     with subprocess.Popen(driver_args) as driver:
         test=None
         try:
@@ -163,14 +160,42 @@ def main(platform):
                 try: return command('GET','/status')
                 except URLError: return None
             until(driver_ready,'Mobile browser driver could not start',30)
-            test=PhoneTest(capabilities)
+            try:
+                test=PhoneTest(capabilities)
+            except (RuntimeError, TimeoutError) as error:
+                if platform!='ios' or 'appium:automationName' in capabilities:
+                    raise
+                print('SafariDriver startup:',error,flush=True)
+                return False
             test.check(platform)
+            return True
         finally:
             if test:
                 try: command('DELETE',test.path)
                 except (RuntimeError,URLError): pass
             driver.terminate()
-            site.shutdown()
+
+
+def main(platform):
+    site = ThreadingHTTPServer(('127.0.0.1',8787),partial(ReviewAssets,directory=str(ROOT/'cloudflare-dist')))
+    thread=Thread(target=site.serve_forever,daemon=True)
+    thread.start()
+    try:
+        setup = apple_phone if platform=='ios' else android_phone
+        driver_args, capabilities = setup()
+        if run_test(platform, driver_args, capabilities):
+            return
+        print('Starting Apple XCTest-based Safari session', flush=True)
+        subprocess.run(['npm','install','--global','appium@3','--no-audit','--no-fund'],check=True)
+        subprocess.run(['appium','driver','install','xcuitest'],check=True)
+        run_test(platform,['appium','--address','127.0.0.1','--port','4444','--log-level','warn'],{
+            'platformName':'iOS', 'browserName':'Safari', 'appium:automationName':'XCUITest',
+            'appium:udid':capabilities['safari:deviceUDID'], 'appium:deviceName':'iPhone 12 Pro',
+            'appium:safariInitialUrl':SITE+'/gallery', 'appium:wdaLaunchTimeout':150000,
+            'appium:waitForIdleTimeout':2,
+        })
+    finally:
+        site.shutdown()
 
 
 if __name__=='__main__':

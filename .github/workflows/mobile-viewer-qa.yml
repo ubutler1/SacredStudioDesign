@@ -8,14 +8,15 @@ jobs:
   iphone:
     if: "!contains(github.event.head_commit.message, '[Android only]')"
     name: iPhone Simulator with Safari
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: node scripts/build-cloudflare.cjs
-      - run: python3 -u tests/phone/run.py ios
+      - name: Check Mobile Safari on the booted simulator
+        run: python3 -u tests/phone/run.py ios
   android:
     if: "!contains(github.event.head_commit.message, '[iOS only]')"
     name: Android emulator with Chrome

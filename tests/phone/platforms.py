@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import urllib.request
 import zipfile
 
@@ -30,8 +31,12 @@ def apple_phone():
         selected = min(phones, key=lambda d: ('Max' in d['name'], 'Pro' not in d['name'], d['name']))
         udid, model = selected['udid'], selected['name']
     print(f'iOS {runtime["version"]}, {model}, Apple Simulator', flush=True)
-    subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True)
+    simulator = Path(output('xcode-select', '-p')) / 'Applications' / 'Simulator.app'
+    subprocess.run(['open', '-a', str(simulator), '--args', '-CurrentDeviceUDID', udid], check=True)
+    subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True, stdout=subprocess.DEVNULL)
     subprocess.run(['sudo', '/usr/bin/safaridriver', '--enable'], check=True)
+    subprocess.run(['xcrun', 'simctl', 'openurl', udid, 'http://127.0.0.1:8787/gallery'], check=True)
+    time.sleep(8)
     return ['/usr/bin/safaridriver', '-p', '4444'], {
         'browserName':'Safari', 'platformName':'iOS', 'safari:useSimulator':True,
         'safari:deviceUDID':udid
