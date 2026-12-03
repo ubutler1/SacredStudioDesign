@@ -6,6 +6,7 @@ from threading import Thread
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import json
+import os
 import subprocess
 import sys
 import time
@@ -53,6 +54,7 @@ class PhoneTest:
         self.session = command('POST','/session',{'capabilities':{'alwaysMatch':capabilities}})
         self.path = '/session/'+self.session['sessionId']
         self.safari = capabilities['browserName']=='Safari'
+        self.xctest = 'appium:automationName' in capabilities
     def js(self, script, *args):
         return command('POST',self.path+'/execute/sync',{'script':script,'args':args})
     def visit(self, path):
@@ -126,7 +128,7 @@ class PhoneTest:
         base=self.state()['offset']
         steps=6 if self.safari else 1
         points=[tuple(round(a+(b-a)*i/steps) for a,b in zip(start,end)) for i in range(steps+1)]
-        for kind in (['mouse','touch'] if self.safari else ['touch']):
+        for kind in (['mouse','touch'] if self.safari and not self.xctest else ['touch']):
             self.finger(points,kind)
             def moved():
                 offset=self.state()['offset']
@@ -229,23 +231,19 @@ def run_test(platform, driver_args, capabilities):
         test=None
         try:
             def driver_ready():
+                if driver.poll() is not None:
+                    raise RuntimeError('Browser driver exited during launch')
                 try: return command('GET','/status')
                 except URLError: return None
-            until(driver_ready,'Mobile browser driver could not start',30)
-            try:
-                test=PhoneTest(capabilities)
-            except (RuntimeError, TimeoutError) as error:
-                if platform!='ios' or 'appium:automationName' in capabilities:
-                    raise
-                print('SafariDriver startup:',error,flush=True)
-                return False
+            until(driver_ready,'Mobile browser driver could not start',135)
+            print('Driver ready',driver_args[0],flush=True)
+            test=PhoneTest(capabilities)
             try:
                 test.check(platform)
             except Exception:
                 print('LAST EVENTS',test.js('return window.studioEvents?.slice(-10)'),flush=True)
                 print('LAST VIEW',test.state(),flush=True)
                 raise
-            return True
         finally:
             if test:
                 try: command('DELETE',test.path)
@@ -260,16 +258,23 @@ def main(platform):
     try:
         setup = apple_phone if platform=='ios' else android_phone
         driver_args, capabilities = setup()
-        if run_test(platform, driver_args, capabilities):
+        try:
+            run_test(platform, driver_args, capabilities)
             return
+        except (RuntimeError, AssertionError, TimeoutError, URLError) as error:
+            if platform!='ios':
+                raise
+            print('SafariDriver attempt:',type(error).__name__,str(error),flush=True)
         print('Starting Apple XCTest-based Safari session', flush=True)
-        subprocess.run(['npm','install','--global','appium@3','--no-audit','--no-fund'],check=True)
+        appium_home=Path(os.environ['RUNNER_TEMP'])/'mobile-test'
+        os.environ['PATH']=str(appium_home/'bin')+os.pathsep+os.environ['PATH']
+        subprocess.run(['npm','install','--global','--prefix',str(appium_home),'appium@3','--no-audit','--no-fund'],check=True)
         subprocess.run(['appium','driver','install','xcuitest'],check=True)
         run_test(platform,['appium','--address','127.0.0.1','--port','4444','--log-level','warn'],{
             'platformName':'iOS', 'browserName':'Safari', 'appium:automationName':'XCUITest',
             'appium:udid':capabilities['safari:deviceUDID'], 'appium:deviceName':'iPhone 12 Pro',
             'appium:safariInitialUrl':SITE+'/gallery', 'appium:wdaLaunchTimeout':150000,
-            'appium:waitForIdleTimeout':2,
+            'appium:waitForIdleTimeout':2, 'appium:nativeWebTap':True, 'appium:nativeWebTapStrict':True,
         })
     finally:
         site.shutdown()
