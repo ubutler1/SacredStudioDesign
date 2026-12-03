@@ -89,6 +89,19 @@ class PhoneTest:
             stage:[s.clientWidth,s.clientHeight],box:[a.left,a.top,a.width,a.height],
             offset:[s.scrollLeft,s.scrollTop],reachable:c.left>=-1&&c.right<=innerWidth+1&&c.top>=-1&&c.bottom<=innerHeight+1,
             whole:r.left>=a.left-1&&r.top>=a.top-1&&r.right<=a.right+1&&r.bottom<=a.bottom+1};""")
+    def landscape_android(self):
+        def landscape():
+            return self.js("return innerWidth>innerHeight && [innerWidth,innerHeight,screen.orientation.type]")
+        # Rotate the emulator display through Android's window manager.
+        subprocess.run(['adb','shell','wm','user-rotation','lock','1'],check=True)
+        try:
+            size = until(landscape,'Display still in portrait',7)
+        except AssertionError:
+            subprocess.run(['adb','shell','wm','user-rotation','free'],check=True)
+            subprocess.run(['adb','emu','rotate'],check=True)
+            size = until(landscape,'Android did not rotate',20)
+        time.sleep(1)
+        print('LANDSCAPE',size,flush=True)
     def exercise(self, work, entry):
         print('OPEN',entry,work['title'],flush=True)
         selector = '#dialog-enlarge' if entry=='gallery' else '.studio-work-primary button'
@@ -98,6 +111,7 @@ class PhoneTest:
             return state if state['open'] and state['ready'] and state['title']==work['title'] else None
         fitted=until(ready,'Did not show '+work['title'])
         assert fitted['fit'] and fitted['whole'] and fitted['reachable'] and fitted['photo']==work['image'],fitted
+        assert min(fitted['size'])>0 and fitted['size']!=fitted['native'],fitted
         self.tap('#closeup-zoom')
         until(lambda:not self.state()['fit'],'Zoom tap failed')
         zoomed=self.state()
@@ -145,11 +159,11 @@ class PhoneTest:
             self.visit(work['path'])
             self.exercise(work,'artwork page')
         if platform=='android':
-            subprocess.run(['adb','shell','settings','put','system','user_rotation','1'],check=True)
-            until(lambda:self.js('return innerWidth>innerHeight'),'Android did not rotate')
-            work=next(w for w in cards if w['title']=='Next Door to Everything')
-            self.visit(work['path'])
-            self.exercise(work,'landscape artwork page')
+            self.landscape_android()
+            for work in cards[:2]:
+                self.visit(work['path'])
+                assert self.js('return innerWidth>innerHeight')
+                self.exercise(work,'landscape artwork page')
 
 
 def run_test(platform, driver_args, capabilities):
