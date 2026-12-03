@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   iphone:
+    if: "!contains(github.event.head_commit.message, '[Android only]')"
     name: iPhone Simulator with Safari
     runs-on: macos-15
     timeout-minutes: 18
@@ -16,6 +17,7 @@ jobs:
       - run: node scripts/build-cloudflare.cjs
       - run: python3 -u tests/phone/run.py ios
   android:
+    if: "!contains(github.event.head_commit.message, '[iOS only]')"
     name: Android emulator with Chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 24
