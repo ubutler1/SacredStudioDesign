@@ -1,0 +1,27 @@
+name: Painting viewer on mobile browsers
+on:
+  push:
+    branches: [qa/mobile-viewer-20261202]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    name: iPhone Simulator with Safari
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/build-cloudflare.cjs
+      - run: python3 -u tests/phone/run.py ios
+  android:
+    name: Android emulator with Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/build-cloudflare.cjs
+      - run: bash tests/phone/android.sh
