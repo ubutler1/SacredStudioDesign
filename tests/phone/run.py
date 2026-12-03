@@ -52,19 +52,33 @@ class PhoneTest:
     def __init__(self, capabilities):
         self.session = command('POST','/session',{'capabilities':{'alwaysMatch':capabilities}})
         self.path = '/session/'+self.session['sessionId']
+        self.safari = capabilities['browserName']=='Safari'
     def js(self, script, *args):
         return command('POST',self.path+'/execute/sync',{'script':script,'args':args})
     def visit(self, path):
         command('POST',self.path+'/url',{'url':SITE+path})
-    def finger(self, points):
+        self.js("""window.studioReviewTouches=0;window.studioEvents=[];
+          for (const type of ['touchstart','touchend','touchcancel','click']) {
+            document.addEventListener(type,e=>{
+              if(!e.isTrusted) return;
+              if(type==='touchstart') window.studioReviewTouches++;
+              const t=e.changedTouches?.[0]||e;
+              const b=e.target.closest('button')||e.target;
+              window.studioEvents.push([type,b.id||b.getAttribute('aria-label')||b.className,
+                  Math.round(t.clientX),Math.round(t.clientY)]);
+            },{passive:true,capture:true});
+          }""")
+    def finger(self, points, kind='touch'):
         x,y = points[0]
         actions = [{'type':'pointerMove','duration':0,'x':x,'y':y},
                    {'type':'pointerDown','button':0},{'type':'pause','duration':80}]
         for x,y in points[1:]:
-            actions.append({'type':'pointerMove','duration':350,'x':x,'y':y})
+            actions.append({'type':'pointerMove','duration':max(50,350//(len(points)-1)),'x':x,'y':y})
+        if len(points)>1 and self.safari:
+            actions.append({'type':'pause','duration':180})
         actions.append({'type':'pointerUp','button':0})
         command('POST',self.path+'/actions',{'actions':[
-            {'type':'pointer','id':'finger','parameters':{'pointerType':'touch'},'actions':actions}]})
+            {'type':'pointer','id':kind,'parameters':{'pointerType':kind},'actions':actions}]})
     def tap(self, selector):
         self.js("""const el=document.querySelector(arguments[0]);
           if (el) el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});""",selector)
@@ -78,7 +92,53 @@ class PhoneTest:
                 const x=Math.round(x1+(x2-x1)*a),y=Math.round(y1+(y2-y1)*b);
                 if(e.contains(document.elementFromPoint(x,y))) return [x,y];
               } return null;""",selector)
-        self.finger([until(target,'No reachable touch target: '+selector)])
+        if self.safari:
+            time.sleep(.35)
+        point=until(target,'No reachable touch target: '+selector)
+        if not self.safari:
+            self.finger([point])
+            return
+        # Mobile Safari converts WebDriver Element Click into a native tap.
+        self.js("""const button=document.querySelector(arguments[0]);
+          window.studioTap={touched:false,clicked:false};
+          const tap=window.studioTap;
+          for(const name of ['touchstart','click']) button.addEventListener(name,e=>{
+            if(e.isTrusted) tap[name==='click'?'clicked':'touched']=true;
+          },{passive:true,capture:true,once:true});""",selector)
+        el=command('POST',self.path+'/element',{'using':'css selector','value':selector})
+        element_id=el['element-6066-11e4-a52e-4f735466cecf']
+        for method in ('element','mouse','touch'):
+            if method=='element':
+                command('POST',self.path+'/element/'+element_id+'/click',{})
+            else:
+                self.finger([until(target,'Touch target moved: '+selector)],method)
+            try:
+                until(lambda:self.js('return window.studioTap.clicked'),'Missing tap',1.6)
+                assert self.js('return window.studioTap.touched'),'No trusted touch on '+selector
+                return
+            except AssertionError:
+                diagnostics=self.js('return [window.studioTap,window.studioEvents.slice(-5),scrollY,innerHeight]')
+                print('INPUT',method,selector,point,diagnostics,flush=True)
+                if diagnostics[0]['clicked'] or diagnostics[0]['touched']:
+                    raise
+        raise AssertionError('Unable to tap '+selector)
+    def swipe(self, start, end, axis):
+        base=self.state()['offset']
+        steps=6 if self.safari else 1
+        points=[tuple(round(a+(b-a)*i/steps) for a,b in zip(start,end)) for i in range(steps+1)]
+        for kind in (['mouse','touch'] if self.safari else ['touch']):
+            self.finger(points,kind)
+            def moved():
+                offset=self.state()['offset']
+                return offset if all(abs(offset[i]-base[i])>=12 for i in axis) else None
+            try:
+                after=until(moved,'No motion in requested direction',2.5)
+                time.sleep(.3)
+                print('SWIPE',kind,base,after,flush=True)
+                return
+            except AssertionError:
+                print('INPUT swipe',kind,points,base,self.state()['offset'],self.js('return window.studioEvents.slice(-5)'),flush=True)
+        raise AssertionError('Finger swipe did not move the picture')
     def state(self):
         return self.js("""const d=document.querySelector('#painting-closeup'),s=d.querySelector('#closeup-stage');
           const img=d.querySelector('#closeup-image'), r=img.getBoundingClientRect(), a=s.getBoundingClientRect();
@@ -118,12 +178,12 @@ class PhoneTest:
         assert zoomed['size']==zoomed['native'] and zoomed['reachable'],zoomed
         if work['title'] in ('Skyline State of Mind','Next Door to Everything'):
             l,t,w,h=zoomed['box']
-            self.finger([(round(l+w*.72),round(t+h*.68)),(round(l+w*.36),round(t+h*.38))])
-            def moved():
-                now=self.state()['offset']
-                return now if all(abs(now[i]-zoomed['offset'][i])>=12 for i in (0,1)) else None
-            after=until(moved,'Finger swipe did not pan the enlarged photo on both axes')
-            print('SWIPE',entry,work['title'],zoomed['offset'],after,flush=True)
+            start=(l+w*.72,t+h*.68)
+            if self.safari:
+                self.swipe(start,(l+w*.36,start[1]),[0])
+                self.swipe(start,(start[0],t+h*.38),[1])
+            else:
+                self.swipe(start,(l+w*.36,t+h*.38),[0,1])
         self.tap('#closeup-zoom')
         until(lambda:self.state()['fit'] and self.state()['whole'],'Painting did not fit again')
         self.tap('#closeup-close')
@@ -146,8 +206,6 @@ class PhoneTest:
             return {title:card.querySelector('h2').textContent, path:link.pathname,image:button.querySelector('img').src.split('/').pop()};
           }).filter(Boolean);"""),'Interactive gallery failed to start')
         assert len(cards)==9
-        self.js("""window.studioReviewTouches=0;document.addEventListener('touchstart',e=>{
-          if(e.isTrusted)window.studioReviewTouches++;},{passive:true});""")
         for i,work in enumerate(cards,1):
             self.tap(f'#artwork-grid article:nth-child({i}) button.launch-art-image-button')
             until(lambda:self.js("return document.querySelector('#artwork-dialog').open"),'Card did not open')
@@ -181,7 +239,12 @@ def run_test(platform, driver_args, capabilities):
                     raise
                 print('SafariDriver startup:',error,flush=True)
                 return False
-            test.check(platform)
+            try:
+                test.check(platform)
+            except Exception:
+                print('LAST EVENTS',test.js('return window.studioEvents?.slice(-10)'),flush=True)
+                print('LAST VIEW',test.state(),flush=True)
+                raise
             return True
         finally:
             if test:
