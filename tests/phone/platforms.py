@@ -18,7 +18,9 @@ def output(*cmd):
 def apple_phone():
     def available(kind):
         return json.loads(output('xcrun', 'simctl', 'list', kind, 'available', '-j'))[kind]
-    runtimes = [r for r in available('runtimes') if '.SimRuntime.iOS-' in r['identifier']]
+    major = os.environ['STUDIO_IOS_MAJOR']
+    runtimes = [r for r in available('runtimes') if '.SimRuntime.iOS-' in r['identifier']
+                and r['version'].split('.')[0] == major]
     runtime = max(runtimes, key=lambda r: tuple(map(int, r['version'].split('.'))))
     runtime_id = runtime['identifier']
     create = subprocess.run(['xcrun', 'simctl', 'create', 'Studio iPhone 12 Pro',
@@ -32,10 +34,17 @@ def apple_phone():
         udid, model = selected['udid'], selected['name']
     print(f'iOS {runtime["version"]}, {model}, Apple Simulator', flush=True)
     simulator = Path(output('xcode-select', '-p')) / 'Applications' / 'Simulator.app'
-    subprocess.run(['open', '-a', str(simulator), '--args', '-CurrentDeviceUDID', udid], check=True)
+    # Only simctl starts the phone. Launching the GUI first can race the boot request.
     subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True, stdout=subprocess.DEVNULL)
+    print('iPhone boot complete', flush=True)
+    subprocess.run(['open', '-a', str(simulator), '--args', '-CurrentDeviceUDID', udid], check=True)
     subprocess.run(['sudo', '/usr/bin/safaridriver', '--enable'], check=True)
-    subprocess.run(['xcrun', 'simctl', 'openurl', udid, 'http://127.0.0.1:8787/gallery'], check=True)
+    for attempt in range(3):
+        opened = subprocess.run(['xcrun', 'simctl', 'openurl', udid, 'http://127.0.0.1:8787/gallery'])
+        if opened.returncode == 0:
+            break
+        time.sleep(5)
+    opened.check_returncode()
     time.sleep(8)
     return ['/usr/bin/safaridriver', '-p', '4444'], {
         'browserName':'Safari', 'platformName':'iOS', 'safari:useSimulator':True,
